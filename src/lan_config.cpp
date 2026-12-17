@@ -155,7 +155,8 @@ constexpr Setting kSettings[]{
     Setting{"TeamCircuitRaceSettings", "phaseTwoGateTime", "0.7"},
     Setting{"TeamCircuitRaceSettings", "phaseThreeGateTime", "0.7"},
     Setting{"TeamCircuitRaceSettings", "numFlashes", "2"},
-    Setting{"TeamCircuitRaceSettings", "gateFlashTime", "0.2"},
+    // The scripts require flashes * 2 * time to fit into phase three.
+    Setting{"TeamCircuitRaceSettings", "gateFlashTime", "0.15"},
     Setting{"TeamCircuitRaceSettings", "maps", "1,2,3,4,5"},
     Setting{"TeamCircuitRaceSettings", "routeIndexProtLevel", "2"},
     Setting{"ZapVehicleUnlocking", "unlockTime", "0.0"},

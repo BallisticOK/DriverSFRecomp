@@ -37,6 +37,7 @@ The title asks for about 230 settings. Most of them overwrite a variable in the 
 |---|---|---|
 | Match data never arrived | The runtime passes the "wait for all" flag of WSAWaitForMultipleEvents to a kernel wait whose meaning is reversed (0 is all). The title waited for all eight of its events | `src/lan_receive.cpp` |
 | Crash after any script error | `setjmp` and `longjmp` were not declared to the recompiler, so a Lua error returned to the failing function. This affected the campaign too | `setjmp_address` and `longjmp_address` in the manifest |
+| Both players stayed on "Joining match" | Our value for the checkpoint flash time broke a rule in the launch script (flashes x 2 x time must fit into the last phase). The script stopped without a message, before the host built its list of modes | `gateFlashTime` in `src/lan_config.cpp` |
 | Crash after creating a session | The title's progress request used a login that does not exist | Local progress store, `src/lan_stats*.cpp` |
 
 ## Settings for testing
@@ -52,7 +53,7 @@ The title asks for about 230 settings. Most of them overwrite a variable in the 
 
 ## State
 
-Two copies on one PC: find each other, join one session, both listed in the lobby, both reach "Joining match". Starting and playing a match, leaving and host migration during a match, and two separate PCs are open.
+Two copies on one PC: find each other, join one session, both listed in the lobby, spawn together, countdown, and a full qualifying round with both players connected. In one of two runs the copies lost each other 15 seconds into the round; the cause is not known yet. Main mode with both players, leaving and host migration during a match, and two separate PCs are open.
 
 ## Wrappers
 
