@@ -1,0 +1,19 @@
+# Compatibility research
+
+## Xbox 360 runtime
+
+The local inventory (`python scripts/inventory-compatibility.py`) identified 285 imports, including 53 network/user imports. 42 of the latter have SDK source references, which do not guarantee functional implementations. In ReXGlue 0.15.0, XNetGetTitleXnAddr returns loopback with zero online address, and XNetQosListen returns failure. The opt-in `-CompatibilityTrace` smoke test observed XNetStartup, socket, bind and XNetGetTitleXnAddr during boot (`logs/smoke-d3d12-20261217-143536-018/`). The wrappers record only caller code addresses and return values, without network addresses or credentials. The XexLoadImageHeaders-containing wrapper returned zero, which is the wrapper's failure boolean and does not establish successful header loading. Session calls must be traced against actual title behavior before implementing local or online session services. Test local controller slots and split-screen first, then two-machine LAN, then online sessions with independent clients.
+
+The copied-profile run reached autosave mounts despite missing Device/Image (status 0xc000003a) and default.xexp. XexLoadImageHeaders returns NOT_IMPLEMENTED, and the XCTD compression query returns INVALID_PARAMETER with zero output length. Capture arguments and call sites and determine whether each result is handled before changing kernel semantics. Guest thread entry 82689570 and indirect GPU packet failures remain during some window-close runs; longer shutdown timeout did not solve the issue. Compare original in-game exit with window close and trace blocked thread ownership.
+
+## Rendering
+
+Both D3D12 and Vulkan load on RTX 5050. 30/60/120 Hz requested configuration boots have been observed. SDK title-frame telemetry measured approximately 60 FPS / 16.66 ms on D3D12 and 120 FPS / 8.33 ms on Vulkan at 1080p, 1x. Actual displayed frame timing, physics, graphics correctness and AMD/Intel hardware remain unverified. Both Xenos command processors pass the swap texture to `RefreshGuestOutput`; this final texture may include the HUD. Begin with resource and pass inspection in the SDK Xenos renderer, identify the scene-color, depth, HUD, motion-vector, jitter and exposure sources, and capture frames to validate them. Use vendor-independent capability and fallback interfaces only after those inputs are established. Do not advertise temporal upscaling or frame generation until verified.
+
+## PS3
+
+Local read-only archive inventory found four archives. USA archive: 334 files; BLES00891: 382 files; both contain a 7,205,696-byte EBOOT with SCE header. PARAM.SFO confirms BLUS30536 and BLES00891, disc category DG, application version 01.00 and system requirement 03.6600. Their clear embedded ELF64 headers are big-endian, PowerPC64 (machine 21), with matching entry value 0xFA8E98, eight program headers and 31 declared sections. The inventory records load segment metadata and TLS without extracting or decrypting executables. Matching headers do not prove identical executable content. NPEB00632 package and patch archives contain package files. These observations are metadata only; executable translation and runtime are pending. Build a separate PPU/SPU and RSX runtime from supported local inputs, sharing configuration and launcher interfaces where applicable. Establish module imports, ABI, synchronization, graphics and save behavior before campaign or cross-platform networking claims.
+
+## Distribution
+
+The source ZIP uses an explicit allowlist and verifies every entry hash. Game assets, title-generated source, profiles, logs and SDK binaries are excluded. `scripts/validate-source.ps1` verified a full fresh-directory native and launcher build from the source archive, pinned SDK and local user-supplied XEX. See `out/validation/source-20261217-144206-895/validation.json`. Validate setup on a separate clean Windows machine with a supported user-supplied dump.
