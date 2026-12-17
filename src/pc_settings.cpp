@@ -115,15 +115,27 @@ std::vector<PcCategory> AllCategories() {
   audio.items.push_back(Toggle("FORCE STEREO", "apu.force_stereo"));
   all.push_back(std::move(audio));
 
+  // Names and addresses need a text field, so they are in the launcher.
+  PcCategory multiplayer{"MULTIPLAYER", {}};
+  multiplayer.items.push_back(Toggle("COMMUNITY ONLINE", "community.enabled"));
+  all.push_back(std::move(multiplayer));
+
   // Keyboard input itself is launcher-only. Turning it off here could leave a
   // player without a pad unable to turn it back on.
-  PcCategory keyboard{"KEYBOARD/MOUSE", {}};
-  keyboard.items.push_back(Toggle("MOUSE CAMERA", "hid.mnk_mouse"));
+  // The menu shows six rows, one of them the title's own, so there is one category for
+  // all controls: the pad on the first page, then mouse and keyboard.
+  PcCategory controls{"CONTROLS", {}};
+  controls.items.push_back(Toggle("PAD VIBRATION", "hid.vibration"));
+  controls.items.push_back(Deadzone("LEFT DEADZONE", "hid.left_stick_deadzone"));
+  controls.items.push_back(Deadzone("RIGHT DEADZONE", "hid.right_stick_deadzone"));
+  controls.items.push_back(Toggle("BACKGROUND INPUT", "hid.background_input"));
+  controls.items.push_back(Toggle("SHARE ALL PADS", "hid.shared_pads"));
+  controls.items.push_back(Toggle("MOUSE CAMERA", "hid.mnk_mouse"));
   PcItem speed{"MOUSE SPEED", {"hid.mnk_sensitivity"}, {}};
   for (const char* value : {"0.25", "0.5", "0.75", "1", "1.5", "2", "3", "4"}) {
     speed.choices.push_back({value, {value}});
   }
-  keyboard.items.push_back(std::move(speed));
+  controls.items.push_back(std::move(speed));
   // Named after the title's own driving layout, preset 1.
   for (const auto& [label, name] : {std::pair{"ACCELERATE", "right_trigger"},
                                     {"BRAKE/REVERSE", "left_trigger"},
@@ -149,17 +161,9 @@ std::vector<PcCategory> AllCategories() {
                                     {"D-PAD RIGHT", "dpad_right"},
                                     {"LEFT STICK", "lstick_press"},
                                     {"RIGHT STICK", "rstick_press"}}) {
-    keyboard.items.push_back(Key(label, name));
+    controls.items.push_back(Key(label, name));
   }
-  all.push_back(std::move(keyboard));
-
-  PcCategory controller{"CONTROLLER", {}};
-  controller.items.push_back(Toggle("PAD VIBRATION", "hid.vibration"));
-  controller.items.push_back(Deadzone("LEFT DEADZONE", "hid.left_stick_deadzone"));
-  controller.items.push_back(Deadzone("RIGHT DEADZONE", "hid.right_stick_deadzone"));
-  controller.items.push_back(Toggle("BACKGROUND INPUT", "hid.background_input"));
-  controller.items.push_back(Toggle("SHARE ALL PADS", "hid.shared_pads"));
-  all.push_back(std::move(controller));
+  all.push_back(std::move(controls));
   return all;
 }
 

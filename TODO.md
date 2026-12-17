@@ -83,8 +83,9 @@ All items below remain open until implementation and acceptance evidence pass. S
 - [ ] LOCAL-01 Restore and test every original split-screen mode with separate input, viewports, HUD, rules, scoring, respawn and rematch.
 - [x] NET-01a Two copies on one PC find each other, join and play qualifying and a main mode (NET-T2, NET-T3).
 - [x] NET-01b "Find Public Match" is a server list; players open servers from the game (NET-T4).
-- [ ] NET-01c Finish a mode, rematch, leave and host leaving mid-match; chosen server disappears while joining (NET-T6).
-- [ ] NET-01d LAN on/off, player name, server name and add-by-address in the game or launcher instead of environment variables.
+- [x] NET-01c Host leaving mid-match: migration, result, next round (NET-T6).
+- [ ] NET-01e Finish a mode by score with people driving, rejoin, chosen server disappears while joining (NET-T6a).
+- [x] NET-01d Multiplayer switch in PC SETTINGS; names, addresses and list server on the launcher's Multiplayer page (NET-T8).
 - [ ] NET-01 Restore original competitive modes, LAN discovery/direct IP and session lifecycle using independent PCs and network impairment tests.
 - [x] NET-02a Self-hostable internet server list with sender check, rate limit and documented privacy (NET-T5). Not deployed.
 - [ ] NET-02 Implement real online identity, matchmaking, private/public lobbies, invitations, NAT/relay and secure authoritative session handling.

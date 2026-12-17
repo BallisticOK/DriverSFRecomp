@@ -1,25 +1,18 @@
 #pragma once
 // Shared by the LAN hooks: the opt-in switch and checked guest memory access.
+#include "lan_options.h"
+
 #include <rex/kernel/guest_memory.h>
 #include <rex/kernel/title_runtime.h>
 
 #include <concepts>
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
 #include <span>
 #include <string>
 #include <string_view>
 
 namespace driversf {
-
-inline bool LanEnabled() {
-  static const bool enabled = [] {
-    const char* flag = std::getenv("DRIVERSF_LAN");
-    return flag && std::string_view(flag) == "1";
-  }();
-  return enabled;
-}
 
 inline bool WriteGuest(std::uint32_t address, std::span<const std::uint8_t> bytes) {
   auto* memory = REX_GUEST_MEMORY();

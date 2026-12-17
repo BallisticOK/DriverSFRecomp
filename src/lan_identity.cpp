@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -51,15 +52,15 @@ std::uint64_t OnlineId(std::uint32_t user) {
 }
 
 namespace {
-std::string Printable(const char* text, std::size_t limit) {
+std::string Printable(const std::string& text, std::size_t limit) {
   std::string out;
-  for (; text && *text && out.size() < limit; ++text)
-    if (*text >= ' ' && *text <= '~') out += *text;
+  for (const char c : text)
+    if (c >= ' ' && c <= '~' && out.size() < limit) out += c;
   return out;
 }
 const std::string& PlayerName() {
   static const std::string name = [] {
-    auto chosen = Printable(std::getenv("DRIVERSF_PLAYER_NAME"), 12);
+    auto chosen = Printable(LanText(LanOption::kPlayerName), 12);
     return chosen.empty() ? std::format("Driver{:04}", (OnlineId(0) >> 4) % 10000) : chosen;
   }();
   return name;
@@ -68,7 +69,7 @@ const std::string& PlayerName() {
 
 const std::string& ServerName() {
   static const std::string name = [] {
-    auto chosen = Printable(std::getenv("DRIVERSF_SERVER_NAME"), lan::kMaxName);
+    auto chosen = Printable(LanText(LanOption::kServerName), lan::kMaxName);
     return chosen.empty() ? PlayerName() : chosen;
   }();
   return name;

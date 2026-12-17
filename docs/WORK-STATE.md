@@ -8,7 +8,7 @@ Files: `src/lan_*`, `src/server_list*` (the page), `src/server_directory.*` and 
 
 Two copies on one PC: `DRIVERSF_PLAY_SESSION=A` and `B` with `scripts/play.py start --env ...`; give each its own `DRIVERSF_LAN_ADDRESS` (127.0.0.2, 127.0.0.3) and `DRIVERSF_LAN_DATA`. Press a button about every 20 seconds or the title removes the player.
 
-Next: NET-01c, NET-01d, then SERVER-01.
+Next: SERVER-01 (a match without a player on that PC), then NET-01e with people. The launcher was open during this work: the new one is in `out/launcher-check`.
 
 ## 2026-12-17, PC SETTINGS in the original Options page
 

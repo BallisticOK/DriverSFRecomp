@@ -215,13 +215,7 @@ You can change these on the launcher's **Input** page.
 
 The original online mode needed three services that no longer work: Xbox LIVE sign-in, Ubisoft's game server and Uplay Passport. This project doesn't connect to any of them. It answers those checks on your PC and replaces the session service with its own, so the game's **own** lobby, playlists and match code can run again.
 
-**This part is experimental and off by default.** To try it on a home network, every PC needs its own build, and you start the game from PowerShell like this:
-
-```powershell
-$env:DRIVERSF_LAN = "1"
-$env:DRIVERSF_PLAYER_NAME = "YourName"
-scripts\native.cmd -Action Run -Configuration Release
-```
+**This part is experimental and off by default.** Every PC needs its own build. In the launcher, open the **Multiplayer** page, turn on **Community online mode**, type your name, save and press Play. The switch is also in the game under **Options**, **PC Settings**, **Multiplayer**; it takes effect at the next start.
 
 Then choose **Online Multiplayer**, **Find Public Match**. This page is now a server list:
 
@@ -234,13 +228,13 @@ Then choose **Online Multiplayer**, **Find Public Match**. This page is now a se
 The list updates by itself. Some team modes need four players; the game tells you how many are missing.
 
 - Allow the game through Windows Firewall on **private** networks when asked. It uses UDP ports 1000, 3075, 10000 and 10002.
-- If PCs don't see each other, or you use a virtual LAN program, list the other players' addresses first: `$env:DRIVERSF_LAN_PEERS = "192.168.1.20,192.168.1.21"`.
-- Your server has your player name. For another name: `$env:DRIVERSF_SERVER_NAME = "Friday Night Tag"` (24 characters).
+- If PCs don't see each other, or you use a virtual LAN program, enter the other players' addresses on the Multiplayer page, separated by commas.
+- Your server has your player name, unless you give it another one on the Multiplayer page.
 - Everyone needs the same version of this project.
 
 ### Playing over the internet
 
-**The safe way today is a virtual LAN program** such as Tailscale, ZeroTier or Radmin VPN. Everyone joins the same virtual network, and you list each other's virtual addresses in `DRIVERSF_LAN_PEERS`.
+**The safe way today is a virtual LAN program** such as Tailscale, ZeroTier or Radmin VPN. Everyone joins the same virtual network, and you enter each other's virtual addresses on the Multiplayer page.
 
 **An internet server list** is also included, for communities that want one. One person runs it on a PC or a rented server. It is a small program and needs no game files:
 
@@ -250,16 +244,12 @@ scripts\native.cmd -Action ListServer
 
 On Linux: `clang++ -std=c++23 -O2 src/list_server.cpp src/server_directory.cpp -o list_server && ./list_server`
 
-That machine needs UDP port 3076 open. Every player then sets its address before starting the game:
-
-```powershell
-$env:DRIVERSF_LIST_SERVER = "list.example.org"
-```
+That machine needs UDP port 3076 open. Every player then enters its name or address as **Internet server list** on the Multiplayer page.
 
 Know this before you use it:
 
 - Whoever opens a server must forward UDP ports 1000, 3075, 10000 and 10002 to their PC.
-- Anyone who asks the list gets the **IP addresses of open servers**. The list keeps nothing else, forgets a server 30 seconds after it closes and writes no addresses to disk.
+- Anyone who asks the list gets the **IP addresses of open servers**. The list keeps nothing else, forgets a server when it closes, or 30 seconds after it goes silent, and writes no addresses to disk.
 - The game's network code is from 2011 and traffic is not encrypted. Open a server only for people you trust, and close the ports afterwards.
 - There is no official list server yet, and a full match this way has not been tested.
 

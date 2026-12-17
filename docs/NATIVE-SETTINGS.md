@@ -9,8 +9,10 @@ The original Options page (main menu: Extras > Options, and the pause menu) has 
 | Display | Mode, window size, frame cap, VSync, monitor, hide cursor |
 | Graphics | Renderer, render scale, texture filter, anti-aliasing, aspect, shader loading |
 | Audio | Master volume, mute, mute in background, force stereo |
-| Keyboard/Mouse | Mouse camera, mouse speed, 24 key bindings |
-| Controller | Vibration, two deadzones, background input, share all pads |
+| Multiplayer | Community online on or off. Names and addresses are in the launcher |
+| Controls | Pad vibration, two deadzones, background input, share all pads, mouse camera, mouse speed, 24 key bindings |
+
+The page shows six rows, one of them the title's own, so there is room for five categories.
 
 Controls: A or left/right changes a value, Y applies and saves, B goes back, and leaving discards unapplied edits. Settings that need a restart show RESTART GAME. Keyboard input as a whole can only be switched off in the launcher, so a player cannot lock themselves out.
 

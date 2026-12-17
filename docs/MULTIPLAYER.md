@@ -1,6 +1,6 @@
 # Multiplayer notes
 
-Xbox 360 edition, title 5553087E. State on 2026-12-17. Off by default; `DRIVERSF_LAN=1` turns it on.
+Xbox 360 edition, title 5553087E. State on 2026-12-17. Off by default; the launcher's Multiplayer page and PC Settings turn it on.
 
 ## Split screen
 
@@ -63,7 +63,9 @@ The title asks for about 230 settings. Most of them overwrite a variable in the 
 | Players lost each other when one PC hitched | The title drops a player after two seconds of silence | Ten seconds, `src/lan_streams.cpp` |
 | Crash after creating a session | The title's progress request used a login that does not exist | Local progress store, `src/lan_stats*.cpp` |
 
-## Settings for testing
+## Settings
+
+`src/lan_options.*` holds them, in `[community]` of the config file: `enabled`, `player_name`, `server_name`, `peers`, `list_server`. Environment variables win over the file, which is useful for tests:
 
 | Variable | Meaning |
 |---|---|
@@ -80,7 +82,9 @@ The title asks for about 230 settings. Most of them overwrite a variable in the 
 
 Two copies on one PC: open a server from the list, see it in the other copy with name, mode, players and ping, join it, spawn together, full qualifying round, scores, main mode (Tag) for over four minutes with both players. Freezing one copy for 2, 4 and 7 seconds no longer ends the match. An open server stayed up for almost four minutes without players. Two copies that did not know each other's address also found each other through the list server on the same PC and played a round.
 
-Open: a main mode to its natural end, leaving and host migration during a match, a chosen server that disappears while joining (the title then opens its own session), two separate PCs, internet play.
+When the host quits during Tag, the other copy becomes host after ten seconds, gets its win and result screen, and the next round starts.
+
+Open: a main mode decided by score, rejoining, a chosen server that disappears while joining (the title then opens its own session), two separate PCs, internet play.
 
 The title removes a player who gives no input for a while during a round. That is its own rule; automated tests must press a button.
 

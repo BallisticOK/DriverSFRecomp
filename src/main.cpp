@@ -16,6 +16,7 @@
 #include <rex/settings_registry.h>
 #include <rex/logging/logger.h>
 #include "generated/default/DriverSFRecomp_init.h"
+#include "lan_options.h"
 #include "native_menu_probe.h"
 #include "native_menu_settings.h"
 
@@ -24,6 +25,11 @@ class DriversfrecompApp : public rex::app::TitleApp {
   DriversfrecompApp() : TitleApp("DriverSFRecomp", GetRecompiledModule()) {}
 
  protected:
+  rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
+    driversf::RegisterLanOptions(settings);
+    return TitleApp::OnConfigure(settings);
+  }
+
   rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
     // Developer-only, read-only discovery of callbacks in the loaded title.
     if (const char* probe = std::getenv("DRIVERSF_NATIVE_MENU_PROBE");

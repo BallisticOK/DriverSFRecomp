@@ -259,6 +259,14 @@ internal sealed class Launcher : Form
         var resetInput=new Button { Text="Restore input defaults", AutoSize=true };
         resetInput.Click+=(_,_)=> { foreach(var (name,field) in controls.Where(p=>p.Key.StartsWith("hid."))) ApplyValue(field,(string)field.Tag!); };
         input.Controls.Add(resetInput);
+        var online=Page("Multiplayer");
+        AddText(online,"Play with others","Turns on the game's original online mode with this project's own session service. Choose Online Multiplayer, then Find Public Match, to see open servers or open one. Experimental: use it with people you trust.");
+        Toggle(online,"community","enabled","Community online mode",false);
+        Add(online,"community","player_name","Your name (12 characters)",new TextBox{Width=230,MaxLength=12},"");
+        Add(online,"community","server_name","Your server's name (24 characters, optional)",new TextBox{Width=230,MaxLength=24},"");
+        AddText(online,"Finding other PCs","PCs on the same network find each other by themselves. For virtual LAN programs such as Tailscale, enter the other players' addresses, separated by commas.");
+        Add(online,"community","peers","Other players' addresses (optional)",new TextBox{Width=230},"");
+        Add(online,"community","list_server","Internet server list (optional)",new TextBox{Width=230},"");
         var setup=Page("PC Setup");
         AddText(setup,"System readiness","Read-only checks for the local PC and game build. No registry changes or automatic driver downloads.");
         setup.Controls.Add(setupStatus);
@@ -530,7 +538,7 @@ internal sealed class Launcher : Form
         bool running=game!=null&&!game.HasExited;
         bool xbox=Entry()!=null, ps3=File.Exists(Path.Combine(assets.Text,"PS3_GAME","USRDIR","EBOOT.BIN"))||File.Exists(Path.Combine(assets.Text,"USRDIR","EBOOT.BIN"));
         sourceStatus.Text=xbox?"Xbox 360 XEX2 detected. Version verification occurs before launch.":ps3?"PS3 data detected. PS3 recompilation backend is not implemented.":"No supported Xbox 360 entrypoint detected.";
-        play.Enabled=!running&&xbox&&Binary()!=null; save.Enabled=!running; stop.Enabled=running; foreach(var c in locked)c.Enabled=!running; foreach(var key in new[]{"Graphics","Display","Audio","Input"}) if(pages.TryGetValue(key,out var page))page.Enabled=!running; dashboard.Text="GAME DATA   "+(xbox?"DETECTED":"REQUIRED")+Environment.NewLine+"NATIVE BUILD   "+(Binary()!=null?"AVAILABLE":"MISSING")+Environment.NewLine+"FINGERPRINT   "+(verifiedPath!=null?"VERIFIED (last check)":"NOT CHECKED");
+        play.Enabled=!running&&xbox&&Binary()!=null; save.Enabled=!running; stop.Enabled=running; foreach(var c in locked)c.Enabled=!running; foreach(var key in new[]{"Graphics","Display","Audio","Input","Multiplayer"}) if(pages.TryGetValue(key,out var page))page.Enabled=!running; dashboard.Text="GAME DATA   "+(xbox?"DETECTED":"REQUIRED")+Environment.NewLine+"NATIVE BUILD   "+(Binary()!=null?"AVAILABLE":"MISSING")+Environment.NewLine+"FINGERPRINT   "+(verifiedPath!=null?"VERIFIED (last check)":"NOT CHECKED");
         status.Text=running?"Game running. Use the original pause menu.":!xbox?"Original game data required.":Binary()==null?"Native executable has not been built.":"Ready to play after game file verification.";
     }
     void VerifyGame() {

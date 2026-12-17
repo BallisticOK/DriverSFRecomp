@@ -73,7 +73,9 @@ Release `77068d489593eb37`, D3D12, RTX 5050, driver 621.47, 1280x720, 1x. Profil
 | NET-T4 | Server list page: open a server, seen by the other copy with name, mode, players and ping, join | PASS | `logs/play-20261217-223055/` |
 | NET-T5 | Unit tests: wire format, damaged packets, session trust, list server process | PASS | `scripts/native.cmd -Action Test` |
 | NET-T5a | An opened server waits past the 120 s and 180 s limits; two copies find each other only through the list server and play | PASS on one PC | `logs/play-20261217-224514/` |
-| NET-T6 | Main mode to its natural end, rematch, leaving and host leaving mid-match | NOT RUN | |
+| NET-T6 | Host quits during Tag after 7 minutes: other copy becomes host, wins, results, next round | PASS | `logs/play-20261217-230120/` |
+| NET-T6a | Main mode decided by score, rejoin, chosen server disappears while joining | NOT RUN, needs people driving | |
+| NET-T8 | Multiplayer on through the config only; switch in PC SETTINGS saves and asks for a restart; main menu with it off | PASS | `logs/play-20261217-231246/`, `logs/play-20261217-231531/` |
 | NET-T7 | Two separate PCs; internet; delay and packet loss | NOT RUN, needs a second PC | |
 
 The main run lasted 16 minutes and exited with code 0. Shutdown findings:

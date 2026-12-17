@@ -5,6 +5,7 @@
 #include "lan_guest.h"
 #include "lan_identity.h"
 #include "lan_sessions.h"
+#include <cstdlib>
 #include <rex/logging/logger.h>
 
 #include <algorithm>
@@ -87,15 +88,14 @@ Service& Lan() {
     ServiceOptions options;
     options.machine = OwnMachine().value_or(MachineAddress{});
     if (auto fixed = FixedAddress()) options.bind = *fixed;
-    if (const char* text = std::getenv("DRIVERSF_LIST_SERVER")) options.directory = text;
-    if (const char* text = std::getenv("DRIVERSF_LAN_PEERS")) {
-      std::string_view rest(text);
-      while (!rest.empty() && options.peers.size() < 32) {
-        const auto comma = rest.find(',');
-        if (auto peer = ParseIpv4(rest.substr(0, comma))) options.peers.push_back(*peer);
-        else REXLOG_WARN("LAN: ignored a peer that is not an IPv4 address");
-        rest = comma == rest.npos ? std::string_view{} : rest.substr(comma + 1);
-      }
+    options.directory = LanText(LanOption::kListServer);
+    auto peers = LanText(LanOption::kPeers);
+    std::erase(peers, ' ');
+    for (std::string_view rest(peers); !rest.empty() && options.peers.size() < 32;) {
+      const auto comma = rest.find(',');
+      if (auto peer = ParseIpv4(rest.substr(0, comma))) options.peers.push_back(*peer);
+      else REXLOG_WARN("LAN: ignored a peer that is not an IPv4 address");
+      rest = comma == rest.npos ? std::string_view{} : rest.substr(comma + 1);
     }
     auto* created = new Service(options);
     if (created->Running()) REXLOG_INFO("LAN: session service started, {} direct peers", options.peers.size());
