@@ -35,6 +35,18 @@ std::uint32_t GuestBlock() {
   return block;
 }
 
+// Who asked: 1 is the title's scripts. They get one message for each value and wait
+// until all have come, so they also need an answer for values never stored.
+// The other askers keep their own starting value for anything missing.
+std::uint32_t AskerOf(std::uint32_t manager, std::uint32_t id) {
+  const auto end = manager + 2280;
+  auto entry = ReadNumber<std::uint32_t>(manager + 2284);
+  for (int i = 0; entry && entry != end && i < 4096; ++i, entry = ReadNumber<std::uint32_t>(entry + 4)) {
+    if (ReadNumber<std::uint32_t>(entry + 12) == id) return ReadNumber<std::uint32_t>(entry + 16);
+  }
+  return 0;
+}
+
 std::mutex mutex;
 std::vector<Request> waiting;
 thread_local bool requesting = false;
@@ -93,9 +105,12 @@ REX_HOOK_RAW(sub_829BB540) {
     for (const auto& request : ready) {
       constexpr std::uint32_t kList = 2644, kEntry = 24, kMaxEntries = 4096;
       const auto answer = GuestBlock() + 64, end = answer + kList;
-      std::uint32_t last = end, count = 0;
+      const bool script = AskerOf(ctx.r3.u32, request.id) == 1;
+      std::uint32_t last = end, count = 0, unknown = 0;
       for (const auto& key : request.keys) {
-        const auto value = Store().Get(key);
+        auto value = Store().Get(key);
+        if (!value) ++unknown;
+        if (!value && script) value = StatValue{};
         if (!value || count == kMaxEntries) continue;
         const auto entry = end + 16 + kEntry * count++;
         const std::uint32_t fields[] = {last, end, key.first, key.second, value->type, value->bits};
@@ -105,7 +120,8 @@ REX_HOOK_RAW(sub_829BB540) {
       }
       WriteNumber(end, last);
       if (!count) WriteNumber(end + 4, end);
-      REXLOG_INFO("LAN: progress request {}: {} of {} values known", request.id, count, request.keys.size());
+      REXLOG_INFO("LAN: progress request {}: {} of {} values known", request.id,
+                  request.keys.size() - unknown, request.keys.size());
       auto call = ctx;
       call.r4.u64 = answer;
       call.r5.u64 = request.id;
