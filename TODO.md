@@ -81,7 +81,12 @@ All items below remain open until implementation and acceptance evidence pass. S
 - [ ] INPUT-02 Verify physical XInput/PlayStation/HID controllers, slots, triggers, deadzones, rumble, hotplug and mixed KBM/controller use.
 - [x] LOCAL-01a Split Screen opens for two players; Freedrive has separate viewports, HUDs and input (LOC-01, LOC-02).
 - [ ] LOCAL-01 Restore and test every original split-screen mode with separate input, viewports, HUD, rules, scoring, respawn and rematch.
+- [x] NET-01a Two copies on one PC find each other, join and play qualifying and a main mode (NET-T2, NET-T3).
+- [x] NET-01b "Find Public Match" is a server list; players open servers from the game (NET-T4).
+- [ ] NET-01c Finish a mode, rematch, leave and host leaving mid-match; chosen server disappears while joining (NET-T6).
+- [ ] NET-01d LAN on/off, player name, server name and add-by-address in the game or launcher instead of environment variables.
 - [ ] NET-01 Restore original competitive modes, LAN discovery/direct IP and session lifecycle using independent PCs and network impairment tests.
+- [x] NET-02a Self-hostable internet server list with sender check, rate limit and documented privacy (NET-T5). Not deployed.
 - [ ] NET-02 Implement real online identity, matchmaking, private/public lobbies, invitations, NAT/relay and secure authoritative session handling.
 - [ ] SERVER-01 Implement headless authoritative dedicated match simulation and independently connected clients.
 - [ ] SERVER-02 Add Windows/Linux targets where feasible, configuration, administration, health, logs, rotation, persistence, backup and graceful recovery.

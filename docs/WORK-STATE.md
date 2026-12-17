@@ -1,5 +1,15 @@
 # Work state
 
+## 2026-12-17, evening: multiplayer and server list
+
+Design and results: MULTIPLAYER.md, NET-T1 to NET-T7 in TEST-MATRIX.md. The owner authorized answering the three dead online checks locally and publishing the source; deploying a public server still needs approval.
+
+Files: `src/lan_*`, `src/server_list*` (the page), `src/server_directory.*` and `src/list_server.cpp` (internet list), `tests/lan_test.cpp`.
+
+Two copies on one PC: `DRIVERSF_PLAY_SESSION=A` and `B` with `scripts/play.py start --env ...`; give each its own `DRIVERSF_LAN_ADDRESS` (127.0.0.2, 127.0.0.3) and `DRIVERSF_LAN_DATA`. Press a button about every 20 seconds or the title removes the player.
+
+Next: NET-01c, NET-01d, then SERVER-01.
+
 ## 2026-12-17, PC SETTINGS in the original Options page
 
 Done on Xbox 360: see NATIVE-SETTINGS.md for the design and ABI, and PCS-01 to PCS-15 in TEST-MATRIX.md for results.
@@ -14,8 +24,6 @@ Open points:
 - The keyboard defaults have no comfortable menu navigation: arrow keys are the right stick (INPUT-01).
 
 Campaign: the garage mission is complete and survives a restart (CAM-01 to CAM-05 in TEST-MATRIX.md). Continue from `logs/play-20261217-171358/profile` with `play.py start --profile <that folder>`.
-
-Multiplayer: split screen works; online is paused on an owner decision, see MULTIPLAYER.md.
 
 Next: LAUNCH-01. Campaign play-through is left to the user; do not automate driving.
 

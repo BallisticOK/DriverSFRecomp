@@ -1,6 +1,7 @@
 #include "lan_identity.h"
 
 #include "lan_guest.h"
+#include "lan_protocol.h"
 #include "lan_stats.h"
 
 #include <algorithm>
@@ -49,14 +50,32 @@ std::uint64_t OnlineId(std::uint32_t user) {
   return id | (user & 3);
 }
 
-void WritePlayerName(std::uint32_t address, std::uint32_t size, std::uint32_t user) {
-  static const std::string chosen = [] {
-    std::string name;
-    if (const char* text = std::getenv("DRIVERSF_PLAYER_NAME"))
-      for (const char* c = text; *c && name.size() < 12; ++c)
-        if (*c >= ' ' && *c <= '~') name += *c;
-    return name.empty() ? std::format("Driver{:04}", (OnlineId(0) >> 4) % 10000) : name;
+namespace {
+std::string Printable(const char* text, std::size_t limit) {
+  std::string out;
+  for (; text && *text && out.size() < limit; ++text)
+    if (*text >= ' ' && *text <= '~') out += *text;
+  return out;
+}
+const std::string& PlayerName() {
+  static const std::string name = [] {
+    auto chosen = Printable(std::getenv("DRIVERSF_PLAYER_NAME"), 12);
+    return chosen.empty() ? std::format("Driver{:04}", (OnlineId(0) >> 4) % 10000) : chosen;
   }();
+  return name;
+}
+}  // namespace
+
+const std::string& ServerName() {
+  static const std::string name = [] {
+    auto chosen = Printable(std::getenv("DRIVERSF_SERVER_NAME"), lan::kMaxName);
+    return chosen.empty() ? PlayerName() : chosen;
+  }();
+  return name;
+}
+
+void WritePlayerName(std::uint32_t address, std::uint32_t size, std::uint32_t user) {
+  const auto& chosen = PlayerName();
   if (!size) return;
   auto name = user ? std::format("{}({})", chosen, user + 1) : chosen;
   name.resize(std::min<std::size_t>({name.size(), 15, size - 1}));

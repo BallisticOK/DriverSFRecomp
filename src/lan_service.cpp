@@ -25,6 +25,9 @@ using namespace std::chrono_literals;
 constexpr auto kAnnounceEvery = 1s;
 constexpr auto kSessionExpires = 5s;
 constexpr auto kPeerExpires = 10min;
+constexpr auto kRemoteExpires = 30s;
+constexpr auto kBrowsing = 10s;  // Asks the internet list this long after the last look at the sessions.
+constexpr std::size_t kMaxRemote = 256;
 constexpr std::size_t kMaxSessions = 128, kMaxPeers = 256;
 
 std::uint64_t RandomNumber() {
@@ -103,12 +106,12 @@ Packet Service::Make() const {
   return packet;
 }
 
-void Service::SendTo(const Packet& packet, const Ipv4& to) {
+void Service::SendTo(const Packet& packet, const Ipv4& to, std::uint16_t port) {
 #ifdef _WIN32
   if (!running_) return;
   const auto bytes = Encode(packet);
   if (bytes.empty()) return;
-  const auto address = SocketAddress(to, options_.port);
+  const auto address = SocketAddress(to, port ? port : options_.port);
   sendto(socket_, reinterpret_cast<const char*>(bytes.data()), static_cast<int>(bytes.size()), 0,
          reinterpret_cast<const sockaddr*>(&address), sizeof(address));
 #endif
@@ -142,6 +145,7 @@ void Service::Withdraw(const SessionId& id) {
 }
 
 std::vector<FoundSession> Service::Sessions() const {
+  wanted_ = Clock::now();
   std::lock_guard lock(mutex_);
   std::vector<FoundSession> out;
   for (const auto& [id, entry] : found_) out.push_back(entry.found);
@@ -168,7 +172,7 @@ std::optional<PeerMachine> Service::MachineAt(const Ipv4& address) const {
   return std::nullopt;
 }
 
-void Service::Receive(std::span<const std::uint8_t> bytes, const Ipv4& from) {
+void Service::Receive(std::span<const std::uint8_t> bytes, const Ipv4& from, std::uint16_t port) {
   auto packet = Decode(bytes);
   if (!packet || packet->instance == instance_) return;
   // The source of the datagram is the only address we trust.
@@ -200,7 +204,7 @@ void Service::Receive(std::span<const std::uint8_t> bytes, const Ipv4& from) {
     auto ping = Make();
     ping.body = Ping{Now() ^ pingSecret_};
     lock.unlock();
-    SendTo(ping, from);
+    SendTo(ping, from, port);
   } else if (auto* withdraw = std::get_if<lan::Withdraw>(&packet->body)) {
     if (auto it = found_.find(withdraw->id); it != found_.end() && it->second.instance == packet->instance)
       found_.erase(it);
@@ -208,7 +212,7 @@ void Service::Receive(std::span<const std::uint8_t> bytes, const Ipv4& from) {
     auto pong = Make();
     pong.body = Pong{ping->stamp};
     lock.unlock();
-    SendTo(pong, from);
+    SendTo(pong, from, port);
   } else if (auto* pong = std::get_if<Pong>(&packet->body)) {
     const std::uint64_t sent = pong->stamp ^ pingSecret_, received = Now();
     if (sent > received || received - sent > 5000) return;
@@ -219,7 +223,86 @@ void Service::Receive(std::span<const std::uint8_t> bytes, const Ipv4& from) {
     }
   } else if (auto* hello = std::get_if<Hello>(&packet->body)) {
     known->second.machine.session = hello->id;
+  } else if (std::holds_alternative<Look>(packet->body) && !hosted_.empty()) {
+    // One answer for one packet of full size, so this cannot be used to flood others.
+    auto announce = Make();
+    announce.body = Announce{hosted_.rbegin()->second};
+    for (const auto& [id, session] : hosted_)
+      if (session.flags & kListed) announce.body = Announce{session};
+    lock.unlock();
+    SendTo(announce, from, port);
   }
+}
+
+void Service::FindDirectory() {
+#ifdef _WIN32
+  if (options_.directory.empty()) return;
+  std::string name = options_.directory;
+  std::uint16_t port = directory::kPort;
+  if (const auto colon = name.find(':'); colon != name.npos) {
+    const char *at = name.data() + colon + 1, *end = name.data() + name.size();
+    const auto [next, error] = std::from_chars(at, end, port);
+    if (error != std::errc{} || next != end || !port) return;
+    name.resize(colon);
+  }
+  addrinfo hints{}, *result = nullptr;
+  hints.ai_family = AF_INET;
+  if (getaddrinfo(name.c_str(), nullptr, &hints, &result) != 0 || !result) return;
+  directory::Endpoint found{{}, port};
+  std::memcpy(found.address.data(), &reinterpret_cast<const sockaddr_in*>(result->ai_addr)->sin_addr, 4);
+  freeaddrinfo(result);
+  directory_ = found;
+#endif
+}
+
+void Service::AskDirectory(directory::Type type) {
+#ifdef _WIN32
+  const auto bytes = directory::Encode({type, cookie_, {}});
+  const auto address = SocketAddress(directory_->address, directory_->port);
+  sendto(socket_, reinterpret_cast<const char*>(bytes.data()), static_cast<int>(bytes.size()), 0,
+         reinterpret_cast<const sockaddr*>(&address), sizeof(address));
+#endif
+}
+
+void Service::FromDirectory(std::span<const std::uint8_t> bytes) {
+  const auto message = directory::Decode(bytes);
+  if (!message) return;
+  if (message->type == directory::Type::kCookie) {
+    if (message->cookie == cookie_) return;
+    cookie_ = message->cookie;
+    ticks_ = 0;  // Ask again at the next tick.
+  } else if (message->type == directory::Type::kServers) {
+    for (const auto& server : message->servers)
+      if (remote_.contains(server) || remote_.size() < kMaxRemote) remote_[server] = Clock::now();
+  }
+}
+
+void Service::TickInternet() {
+  if (options_.directory.empty()) return;
+  if (!directory_) {
+    if (ticks_++ % 30 == 0) FindDirectory();
+    if (!directory_) return;
+    ticks_ = 0;
+  }
+  const auto now = Clock::now();
+  bool open = false;
+  {
+    std::lock_guard lock(mutex_);
+    for (const auto& [id, session] : hosted_) open |= (session.flags & kListed) != 0;
+  }
+  const bool browsing = now - wanted_.load() < kBrowsing;
+  std::erase_if(remote_, [&](const auto& r) { return now - r.second > kRemoteExpires; });
+  // Until the list has answered once, ask more often: the first packet may be lost.
+  const std::uint32_t openEvery = cookie_ ? 10 : 2, listEvery = cookie_ ? 5 : 2;
+  if (open ? ticks_ % openEvery == 0 : listed_) AskDirectory(open ? directory::Type::kOpen : directory::Type::kClose);
+  listed_ = open;
+  if (browsing && ticks_ % listEvery == 0) AskDirectory(directory::Type::kList);
+  if (browsing && ticks_ % 2 == 0) {
+    auto look = Make();
+    look.body = Look{};
+    for (const auto& [address, seen] : remote_) SendTo(look, address);
+  }
+  ++ticks_;
 }
 
 void Service::Tick() {
@@ -245,6 +328,7 @@ void Service::Run(std::stop_token stop) {
   while (!stop.stop_requested()) {
     if (Clock::now() >= next) {
       Tick();
+      TickInternet();
       next = Clock::now() + kAnnounceEvery;
     }
     fd_set readable;
@@ -259,7 +343,10 @@ void Service::Run(std::stop_token stop) {
     if (count <= 0) continue;  // Includes datagrams larger than the buffer.
     Ipv4 address;
     std::memcpy(address.data(), &from.sin_addr, 4);
-    Receive({buffer.data(), static_cast<std::size_t>(count)}, address);
+    const std::span<const std::uint8_t> bytes(buffer.data(), static_cast<std::size_t>(count));
+    const auto port = ntohs(from.sin_port);
+    if (directory_ && directory_->address == address && directory_->port == port) FromDirectory(bytes);
+    else Receive(bytes, address, port);
   }
 #endif
 }

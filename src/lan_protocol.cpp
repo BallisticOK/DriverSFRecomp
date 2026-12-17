@@ -42,6 +42,10 @@ class Reader {
     data_ = data_.subspan(size);
     return true;
   }
+  bool Skip() {
+    data_ = {};
+    return true;
+  }
   bool Done() const { return data_.empty(); }
 
  private:
@@ -49,7 +53,8 @@ class Reader {
 };
 
 bool Valid(const Session& s) {
-  return s.contexts.size() <= kMaxFields && s.properties.size() <= kMaxFields && s.qosData.size() <= kMaxQosData &&
+  return s.name.size() <= kMaxName && std::ranges::all_of(s.name, [](char c) { return c >= ' ' && c <= '~'; }) &&
+         s.contexts.size() <= kMaxFields && s.properties.size() <= kMaxFields && s.qosData.size() <= kMaxQosData &&
          s.publicSlots <= kMaxSlots && s.privateSlots <= kMaxSlots && s.publicFilled <= s.publicSlots &&
          s.privateFilled <= s.privateSlots &&
          std::ranges::all_of(s.properties, [](const Property& p) { return p.value.size() <= kMaxPropertySize; });
@@ -76,6 +81,9 @@ void Write(Writer& w, const Session& s) {
   }
   w.Number(static_cast<std::uint16_t>(s.qosData.size()));
   w.Bytes(s.qosData);
+  w.Number(s.playlist);
+  w.Number(static_cast<std::uint8_t>(s.name.size()));
+  for (char c : s.name) w.Number(static_cast<std::uint8_t>(c));
 }
 
 bool Read(Reader& r, Session& s) {
@@ -97,7 +105,12 @@ bool Read(Reader& r, Session& s) {
     if (!r.Number(p.id) || !r.Number(size) || size > kMaxPropertySize || !r.Block(p.value, size)) return false;
   }
   std::uint16_t size = 0;
-  return r.Number(size) && size <= kMaxQosData && r.Block(s.qosData, size) && Valid(s);
+  if (!r.Number(size) || size > kMaxQosData || !r.Block(s.qosData, size)) return false;
+  if (!r.Number(s.playlist)) return false;
+  std::vector<std::uint8_t> name;
+  if (!r.Number(count) || count > kMaxName || !r.Block(name, count)) return false;
+  s.name.assign(name.begin(), name.end());
+  return Valid(s);
 }
 
 }  // namespace
@@ -120,6 +133,8 @@ std::vector<std::uint8_t> Encode(const Packet& packet) {
     w.Number(pong->stamp);
   } else if (auto* hello = std::get_if<Hello>(&packet.body)) {
     w.Bytes(hello->id);
+  } else if (std::holds_alternative<Look>(packet.body)) {
+    w.bytes.resize(kMaxPacket);
   }
   if (w.bytes.size() > kMaxPacket) return {};
   return std::move(w.bytes);
@@ -141,6 +156,7 @@ std::optional<Packet> Decode(std::span<const std::uint8_t> bytes) {
     case 2: ok = r.Number(packet.body.emplace<Ping>().stamp); break;
     case 3: ok = r.Number(packet.body.emplace<Pong>().stamp); break;
     case 4: ok = r.Bytes(packet.body.emplace<Hello>().id); break;
+    case 5: packet.body.emplace<Look>(); ok = bytes.size() == kMaxPacket && r.Skip(); break;
     default: break;
   }
   if (!ok || !r.Done()) return std::nullopt;

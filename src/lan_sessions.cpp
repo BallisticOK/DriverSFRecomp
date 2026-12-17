@@ -3,7 +3,8 @@
 #include "generated/default/DriverSFRecomp_funcs.h"
 #include "lan_address.h"
 #include "lan_guest.h"
-#include "lan_service.h"
+#include "lan_identity.h"
+#include "lan_sessions.h"
 #include <rex/logging/logger.h>
 
 #include <algorithm>
@@ -17,7 +18,7 @@ using namespace driversf::lan;
 
 namespace {
 
-constexpr std::uint32_t kHost = 0x01, kMatchmaking = 0x08;
+constexpr std::uint32_t kHost = 0x01;
 constexpr std::uint32_t kNoUser = 0xFE;
 constexpr Ipv4 kLoopback{127, 0, 0, 1};
 constexpr std::uint32_t kSessionInfoSize = 60, kResultSize = 92, kPropertySize = 24;
@@ -34,6 +35,8 @@ struct State {
   std::map<std::uint32_t, std::uint32_t> contexts;
   std::map<std::uint32_t, std::vector<std::uint8_t>> properties;
   std::map<SessionId, std::vector<std::uint8_t>> qosData;
+  SearchScope scope = SearchScope::kAny;
+  SessionId wanted{};  // For SearchScope::kOne.
   std::set<std::uint32_t> qosUsed, qosFree;  // Guest blocks for ping results.
 };
 
@@ -84,6 +87,7 @@ Service& Lan() {
     ServiceOptions options;
     options.machine = OwnMachine().value_or(MachineAddress{});
     if (auto fixed = FixedAddress()) options.bind = *fixed;
+    if (const char* text = std::getenv("DRIVERSF_LIST_SERVER")) options.directory = text;
     if (const char* text = std::getenv("DRIVERSF_LAN_PEERS")) {
       std::string_view rest(text);
       while (!rest.empty() && options.peers.size() < 32) {
@@ -123,6 +127,15 @@ void NewIdentity(Session& s) {
   if (auto machine = OwnMachine()) s.host = *machine;
 }
 
+// The title announces 0 for the playlist of every session, so it is read from its
+// mission manager.
+std::uint8_t SelectedPlaylist() {
+  const auto title = ReadNumber<std::uint32_t>(0x8380D38C);
+  const auto manager = title ? ReadNumber<std::uint32_t>(title + 920) : 0;
+  const auto playlist = manager ? ReadNumber<std::uint32_t>(manager + 5064) : 0;
+  return playlist < 256 ? static_cast<std::uint8_t>(playlist) : std::uint8_t{0};
+}
+
 // Call with the lock held.
 void Publish(State& state, LocalSession& local) {
   if (!local.hosted) return;
@@ -138,6 +151,8 @@ void Publish(State& state, LocalSession& local) {
   for (const auto& [id, value] : state.properties)
     if (s.properties.size() < kMaxFields) s.properties.push_back({id, value});
   s.qosData = state.qosData[s.id];
+  s.name = ServerName();
+  s.playlist = SelectedPlaylist();
   if (!Lan().Host(s)) REXLOG_ERROR("LAN: the session has too much data to announce");
 }
 
@@ -204,9 +219,22 @@ std::uint32_t WriteResults(std::uint32_t at, std::uint32_t size, std::uint32_t l
 
 std::vector<Session> Searchable(const std::vector<Context>& wanted) {
   std::vector<Session> out;
+  SearchScope scope;
+  SessionId one;
+  {
+    auto& state = Shared();
+    std::lock_guard lock(state.mutex);
+    scope = state.scope;
+    one = state.wanted;
+  }
+  if (scope == SearchScope::kNone) return out;
   for (auto& found : Lan().Sessions()) {
     const auto& s = found.session;
-    if (!(s.flags & kMatchmaking) || s.publicFilled >= s.publicSlots) continue;
+    if (!(s.flags & kListed) || s.publicFilled >= s.publicSlots) continue;
+    if (scope == SearchScope::kOne) {
+      if (s.id == one) out.push_back(std::move(found.session));
+      continue;
+    }
     // A context that both sides state must be equal, such as the game mode.
     const bool differs = std::ranges::any_of(wanted, [&](const Context& w) {
       return std::ranges::any_of(s.contexts, [&](const Context& c) { return c.id == w.id && c.value != w.value; });
@@ -257,6 +285,19 @@ void TraceCall(const char* name, std::uint32_t caller) {
 bool Accepted(std::uint32_t result) { return result == 0 || result == 997; }  // 997 is "pending".
 
 }  // namespace
+
+std::vector<FoundSession> driversf::OpenServers() {
+  auto found = Lan().Sessions();
+  std::erase_if(found, [](const FoundSession& s) { return !(s.session.flags & kListed); });
+  return found;
+}
+
+void driversf::SetSearchScope(SearchScope scope, const SessionId& id) {
+  auto& state = Shared();
+  std::lock_guard lock(state.mutex);
+  state.scope = scope;
+  state.wanted = id;
+}
 
 // XSessionCreate(flags, user, public, private, nonce, info, overlapped, handle)
 REX_EXTERN(__imp__sub_82417470);
@@ -422,7 +463,7 @@ REX_HOOK_RAW(sub_822E1960) {
   if (!LanEnabled() || size > kMaxPropertySize) return;
   std::vector<std::uint8_t> value(size);
   if (!ReadGuest(at, value)) return;
-  REXLOG_INFO("LAN: property {:X}, {} bytes", id, size);
+  REXLOG_DEBUG("LAN: property {:X}, {} bytes, starts {:X}", id, size, size >= 4 ? ReadNumber<std::uint32_t>(at) : 0);
   auto& state = Shared();
   std::lock_guard lock(state.mutex);
   state.properties[id] = std::move(value);

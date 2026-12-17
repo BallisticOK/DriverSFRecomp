@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Codegen','Build','Run','Launcher','Test')][string]$Action = 'Check',
+    [ValidateSet('Check','Codegen','Build','Run','Launcher','Test','ListServer')][string]$Action = 'Check',
     [ValidateSet('Debug','Release','RelWithDebInfo')][string]$Configuration = 'Debug',
     [switch]$MenuTrace
 )
@@ -20,19 +20,41 @@ if ($Action -eq 'Launcher') {
     Start-Process -FilePath (Join-Path $root 'launcher/bin/Release/net10.0-windows/DriverSFLauncher.exe')
     exit 0
 }
+function Build-ListServer {
+    $folder = Join-Path $root 'out/list-server'
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    $program = Join-Path $folder 'list_server.exe'
+    $sources = @('src/list_server.cpp', 'src/server_directory.cpp') | ForEach-Object { Join-Path $root $_ }
+    & clang++ -std=c++23 -Wall -Wextra -O2 -static @sources -o $program -lws2_32 | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'List server build failed.' }
+    return $program
+}
+if ($Action -eq 'ListServer') {
+    $program = Build-ListServer
+    Write-Host "List server: $program"
+    & $program
+    exit $LASTEXITCODE
+}
 if ($Action -eq 'Test') {
     $tests = Join-Path $root 'out/tests'
     New-Item -ItemType Directory -Force $tests | Out-Null
     $suites = [ordered]@{
         'pc_settings_test' = @('src/pc_settings.cpp')
-        'lan_test'         = @('src/lan_protocol.cpp', 'src/lan_service.cpp', 'src/lan_address.cpp', 'src/lan_stats.cpp')
+        'lan_test'         = @('src/lan_protocol.cpp', 'src/lan_service.cpp', 'src/lan_address.cpp', 'src/lan_stats.cpp', 'src/server_list.cpp', 'src/server_directory.cpp')
     }
     foreach ($name in $suites.Keys) {
         $test = Join-Path $tests "$name.exe"
         $sources = @("tests/$name.cpp") + $suites[$name] | ForEach-Object { Join-Path $root $_ }
         & clang++ -std=c++23 -Wall -Wextra -O1 @sources -o $test -lws2_32 -liphlpapi
         if ($LASTEXITCODE -ne 0) { throw "Test build failed: $name" }
-        & $test
+        $list = $null
+        $arguments = @()
+        if ($name -eq 'lan_test') {
+            $program = Build-ListServer
+            $list = Start-Process -FilePath $program -ArgumentList '30793' -PassThru -WindowStyle Hidden
+            $arguments = @('127.0.0.1:30793')
+        }
+        try { & $test @arguments } finally { if ($list) { Stop-Process -Id $list.Id } }
         if ($LASTEXITCODE -ne 0) { throw "Tests failed: $name" }
     }
     exit 0

@@ -16,7 +16,8 @@ endif ()
 rexglue_project(DriverSFRecomp OUTPUT_DIR generated/default)
 
 # Host sources. src/main.cpp stays on the executable.
-set(DRIVERSFRECOMP_HOST_SOURCES src/DriverSFRecomp_hooks.cpp src/lan_address.cpp src/lan_config.cpp src/lan_identity.cpp src/lan_multiplayer.cpp src/lan_protocol.cpp src/lan_service.cpp src/lan_sessions.cpp src/lan_receive.cpp src/lan_stats.cpp src/lan_stats_hooks.cpp src/native_options.cpp src/pc_settings.cpp src/test_control.cpp)
+set(DRIVERSFRECOMP_HOST_SOURCES src/DriverSFRecomp_hooks.cpp src/lan_address.cpp src/lan_config.cpp src/lan_identity.cpp src/lan_multiplayer.cpp src/lan_protocol.cpp src/lan_service.cpp src/lan_sessions.cpp src/lan_receive.cpp src/server_list.cpp src/server_list_hooks.cpp src/server_directory.cpp
+  src/lan_streams.cpp src/lan_stats.cpp src/lan_stats_hooks.cpp src/native_options.cpp src/pc_settings.cpp src/test_control.cpp)
 
 option(DRIVERSF_MENU_TRACE "Trace the title's menu scripting API (development only)" OFF)
 if (DRIVERSF_MENU_TRACE)

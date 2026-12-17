@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <variant>
 #include <vector>
 
@@ -16,11 +17,13 @@ using SessionKey = std::array<std::uint8_t, 16>;
 using MachineAddress = std::array<std::uint8_t, 36>;
 using Ipv4 = std::array<std::uint8_t, 4>;
 
-inline constexpr std::uint8_t kProtocolVersion = 1;
+inline constexpr std::uint8_t kProtocolVersion = 2;
 inline constexpr std::size_t kMaxPacket = 1200;  // Fits one Ethernet frame and most tunnels.
 inline constexpr std::size_t kMaxFields = 32;
 inline constexpr std::size_t kMaxPropertySize = 64;
 inline constexpr std::size_t kMaxQosData = 512;
+inline constexpr std::size_t kMaxName = 24;
+inline constexpr std::uint32_t kListed = 0x08;  // Session flag: open to matchmaking.
 
 struct Context {
   std::uint32_t id = 0, value = 0;
@@ -42,6 +45,8 @@ struct Session {
   std::vector<Context> contexts;
   std::vector<Property> properties;
   std::vector<std::uint8_t> qosData;
+  std::uint8_t playlist = 0;  // Number of the mode list being played, 0 if unknown.
+  std::string name;  // Shown in the server list. Printable ASCII only.
   bool operator==(const Session&) const = default;
 };
 
@@ -50,11 +55,12 @@ struct Withdraw { SessionId id{}; };
 struct Ping { std::uint64_t stamp = 0; };
 struct Pong { std::uint64_t stamp = 0; };
 struct Hello { SessionId id{}; };  // "I am about to connect to this session of yours."
+struct Look {};  // "Which sessions do you host?" Padded, so it is never smaller than the answer.
 
 struct Packet {
   std::uint64_t instance = 0;  // Random for each run. Used to ignore own broadcasts.
   MachineAddress sender{};
-  std::variant<Announce, Withdraw, Ping, Pong, Hello> body;
+  std::variant<Announce, Withdraw, Ping, Pong, Hello, Look> body;
 };
 
 // Empty when the session does not fit in one packet.

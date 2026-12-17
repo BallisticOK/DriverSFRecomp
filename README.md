@@ -39,8 +39,10 @@ Last updated 17 December 2026. Full evidence for each line is in [docs/TEST-MATR
 | **PC Settings** page inside the game's own Options menu | Working |
 | Launcher (graphics, display, input, save backups, logs) | Working. A redesign is planned |
 | Split screen | Freedrive works with two controllers |
-| LAN multiplayer | **Experimental.** Two copies find each other and join the same session. Starting and finishing a match is being worked on |
-| Server list, internet play, dedicated servers | In development |
+| LAN multiplayer | **Experimental.** Two copies on one PC play a match together: qualifying round, scores, main mode. Two separate PCs: not tested yet, reports wanted |
+| Server list inside the game | Working. Open a server, see others, join |
+| Internet list | A list server anyone can host is included. Playing a match over the internet is not tested yet |
+| Dedicated servers (no player on that PC) | Planned |
 | Direct3D 12 | Main renderer, tested on NVIDIA |
 | Vulkan | Starts. Less tested |
 | AMD and Intel graphics cards | Not tested yet. Reports wanted |
@@ -221,18 +223,47 @@ $env:DRIVERSF_PLAYER_NAME = "YourName"
 scripts\native.cmd -Action Run -Configuration Release
 ```
 
-Then choose **Online Multiplayer**, **Find Public Match**, **Quick Match**. The first player opens a match and the others find it.
+Then choose **Online Multiplayer**, **Find Public Match**. This page is now a server list:
+
+| Row | What it does |
+|---|---|
+| Quick Match | Joins any open match, or starts one |
+| Open a Server | Choose the modes. Your server appears on everybody's list and stays open while you wait |
+| *Name* 1/8 | Somebody's server. Select it to see the mode and ping, press A to join |
+
+The list updates by itself. Some team modes need four players; the game tells you how many are missing.
 
 - Allow the game through Windows Firewall on **private** networks when asked. It uses UDP ports 1000, 3075, 10000 and 10002.
 - If PCs don't see each other, or you use a virtual LAN program, list the other players' addresses first: `$env:DRIVERSF_LAN_PEERS = "192.168.1.20,192.168.1.21"`.
-- Don't open these ports to the whole internet. The original network code is from 2011 and was never built to face strangers without a service in front of it.
+- Your server has your player name. For another name: `$env:DRIVERSF_SERVER_NAME = "Friday Night Tag"` (24 characters).
+- Everyone needs the same version of this project.
 
-**Where this is going**
+### Playing over the internet
 
-1. "Find Public Match" becomes a **server list**: name, mode, players and ping, with a Join button and "add by address".
-2. Open your own server from inside the game, so it appears on that list.
-3. A small list server that anyone in the community can host, for internet play.
-4. A dedicated server program that runs a match without anyone playing on that PC.
+**The safe way today is a virtual LAN program** such as Tailscale, ZeroTier or Radmin VPN. Everyone joins the same virtual network, and you list each other's virtual addresses in `DRIVERSF_LAN_PEERS`.
+
+**An internet server list** is also included, for communities that want one. One person runs it on a PC or a rented server. It is a small program and needs no game files:
+
+```powershell
+scripts\native.cmd -Action ListServer
+```
+
+On Linux: `clang++ -std=c++23 -O2 src/list_server.cpp src/server_directory.cpp -o list_server && ./list_server`
+
+That machine needs UDP port 3076 open. Every player then sets its address before starting the game:
+
+```powershell
+$env:DRIVERSF_LIST_SERVER = "list.example.org"
+```
+
+Know this before you use it:
+
+- Whoever opens a server must forward UDP ports 1000, 3075, 10000 and 10002 to their PC.
+- Anyone who asks the list gets the **IP addresses of open servers**. The list keeps nothing else, forgets a server 30 seconds after it closes and writes no addresses to disk.
+- The game's network code is from 2011 and traffic is not encrypted. Open a server only for people you trust, and close the ports afterwards.
+- There is no official list server yet, and a full match this way has not been tested.
+
+**Still to come:** adding a server by address inside the game, passwords, and a dedicated server program that runs a match without anyone playing on that PC.
 
 Technical notes are in [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 

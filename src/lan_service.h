@@ -2,7 +2,9 @@
 // LAN session service: announces hosted sessions, keeps a list of sessions on
 // the network and measures their ping. Runs its own UDP socket and thread.
 #include "lan_protocol.h"
+#include "server_directory.h"
 
+#include <atomic>
 #include <chrono>
 #include <map>
 #include <memory>
@@ -17,6 +19,7 @@ struct ServiceOptions {
   Ipv4 bind{};              // 0.0.0.0 listens on every adapter.
   std::vector<Ipv4> peers;  // Direct addresses, for networks without broadcast.
   std::uint16_t port = 3075;
+  std::string directory;    // Internet server list, "name" or "name:port". Empty: not used.
 };
 
 struct FoundSession {
@@ -49,7 +52,7 @@ class Service {
   std::optional<PeerMachine> MachineAt(const Ipv4& address) const;
 
   // Public for tests: handles one datagram as if `from` had sent it.
-  void Receive(std::span<const std::uint8_t> bytes, const Ipv4& from);
+  void Receive(std::span<const std::uint8_t> bytes, const Ipv4& from, std::uint16_t port = 0);
 
  private:
   using Clock = std::chrono::steady_clock;
@@ -65,7 +68,11 @@ class Service {
   void Run(std::stop_token stop);
   void Tick();
   void Broadcast(const Packet& packet);
-  void SendTo(const Packet& packet, const Ipv4& to);
+  void SendTo(const Packet& packet, const Ipv4& to, std::uint16_t port = 0);
+  void FindDirectory();
+  void AskDirectory(directory::Type type);
+  void FromDirectory(std::span<const std::uint8_t> bytes);
+  void TickInternet();
   Packet Make() const;
   std::uint64_t Now() const;
 
@@ -77,6 +84,14 @@ class Service {
   std::map<SessionId, Session> hosted_;
   std::map<SessionId, Entry> found_;
   std::map<Ipv4, Peer> peers_;
+  // Only used on the service thread.
+  std::optional<directory::Endpoint> directory_;
+  std::uint64_t cookie_ = 0;
+  std::map<Ipv4, Clock::time_point> remote_;  // Servers the internet list told us about.
+  std::uint32_t ticks_ = 0;
+  bool listed_ = false;
+
+  mutable std::atomic<Clock::time_point> wanted_{};  // When somebody last asked for sessions.
   std::jthread thread_;
 };
 

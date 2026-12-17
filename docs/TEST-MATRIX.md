@@ -67,7 +67,14 @@ Release `77068d489593eb37`, D3D12, RTX 5050, driver 621.47, 1280x720, 1x. Profil
 | LOC-01 | Split Screen with two harness pads: player two joins with Start, menu lists Competitive, Co-op, Freedrive | PASS | `logs/play-20261217-180123/180210-sheet.png`, `180251-sheet.png` |
 | LOC-02 | Freedrive, Marin: two viewports and HUDs, throttle on one pad moves only that car | PASS, 30 FPS | `logs/play-20261217-180123/180349-sheet.png` |
 | LOC-03 | Competitive and co-op modes, scoring, rematch, physical controllers | NOT RUN | |
-| NET-T1 | Original online menu | BLOCKED by Xbox LIVE sign-in, publisher login and Uplay Passport, see MULTIPLAYER.md | `logs/play-20261217-175837/` |
+| NET-T1 | Original online menu and lobby, the three dead checks answered locally | PASS | `logs/play-20261217-223055/` |
+| NET-T2 | Two copies on one PC: search, join, lobby, spawn, 60 s qualifying, scores, main mode Tag over 4 minutes | PASS | `logs/play-20261217-215705/` |
+| NET-T3 | One copy frozen for 2, 4 and 7 s during a match | PASS after the fix (was FAIL at 2 s) | `logs/play-20261217-223055/` |
+| NET-T4 | Server list page: open a server, seen by the other copy with name, mode, players and ping, join | PASS | `logs/play-20261217-223055/` |
+| NET-T5 | Unit tests: wire format, damaged packets, session trust, list server process | PASS | `scripts/native.cmd -Action Test` |
+| NET-T5a | An opened server waits past the 120 s and 180 s limits; two copies find each other only through the list server and play | PASS on one PC | `logs/play-20261217-224514/` |
+| NET-T6 | Main mode to its natural end, rematch, leaving and host leaving mid-match | NOT RUN | |
+| NET-T7 | Two separate PCs; internet; delay and packet loss | NOT RUN, needs a second PC | |
 
 The main run lasted 16 minutes and exited with code 0. Shutdown findings:
 - Guest thread `82689570` is the title's render thread. On exit it spun in its D3D fence wait (`822BB268`, called from `822BCF30`), which makes no kernel call and so never saw the stop request. The hook on `822BB268` now checks for it.
